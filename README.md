@@ -1,6 +1,27 @@
-# Projeto Pitagóricos — plataforma educacional
+# Projeto Pitagóricos
 
-Site institucional e MVP educacional em Next.js 16/React 19 com exportação estática. Sanity e Drizzle/D1 continuam disponíveis para as áreas que já os utilizavam; a nova área educacional usa Supabase para autenticação, perfis, conteúdo, progresso, favoritos, metas, autorização e uploads.
+Site educacional com catálogo de materiais, progresso individual e publicação de conteúdo em etapas de rascunho e revisão.
+
+[Abrir o site](https://www.pitagoricos.com.br)
+
+## Como funciona
+
+O projeto combina páginas institucionais com uma área de estudo em Next.js/React e Supabase. Materiais começam como rascunhos; a publicação é uma ação separada. Este repositório documenta a implementação do software, sem atribuir o impacto coletivo da organização a uma pessoa.
+
+```mermaid
+flowchart LR
+    A[Rascunho] --> B[Publicação]
+    B --> C[Catálogo]
+    C --> D[Progresso individual]
+    C --> E[Link de arquivo com expiração]
+```
+
+## Destaques técnicos
+
+- [Migrations com RLS](supabase/migrations/) limitam registros pessoais ao proprietário e separam leitura pública de administração.
+- [Entrega de arquivos](supabase/functions/material-file/index.ts) verifica publicação/role e gera links assinados com expiração de 10 minutos.
+- [Administração de usuários](supabase/functions/admin-users/index.ts) valida autenticação e role antes de usar a API administrativa.
+- [Testes de RLS](supabase/tests/rls.sql) estão incluídos para execução em Supabase local; sua presença não comprova a configuração de produção.
 
 ## Desenvolvimento
 
@@ -62,4 +83,4 @@ npm run build
 
 Os dois PNGs oficiais da marca já estão integrados e documentados em `docs/brand-assets.md`.
 
-Não há deploy automático desta branch. O workflow existente só publica após merge/push em `main` e não deve ser acionado durante a revisão da PR.
+O workflow existente publica a partir de `main`; revise a configuração do ambiente antes de alterações de aplicação.
