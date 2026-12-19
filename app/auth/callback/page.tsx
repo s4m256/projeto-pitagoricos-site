@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
-import { getAuthErrorMessage, withAuthTimeout } from "@/lib/auth-helpers";
+import { getAuthErrorMessage, getAuthRedirect, withAuthTimeout } from "@/lib/auth-helpers";
 import { getSupabaseBrowserClient } from "@/lib/supabase";
 
 function Callback() {
@@ -14,8 +14,7 @@ function Callback() {
 
   useEffect(() => {
     const client = getSupabaseBrowserClient();
-    const requestedRedirect = params.get("redirect");
-    const redirect = requestedRedirect?.startsWith("/") ? requestedRedirect : "/area-do-aluno";
+    const redirect = getAuthRedirect(params.get("redirect"));
     if (!client) return;
 
     let active = true;
