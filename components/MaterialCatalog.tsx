@@ -16,6 +16,7 @@ export function MaterialCatalog() {
   const [materials, setMaterials] = useState<Material[]>([]);
   const [resources, setResources] = useState<MaterialResource[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [error, setError] = useState("");
   const [subject, setSubject] = useState(params.get("materia") || all);
   const [olympiad, setOlympiad] = useState(params.get("olimpiada") || all);
@@ -28,6 +29,7 @@ export function MaterialCatalog() {
   useEffect(() => {
     const timer = window.setTimeout(() => {
       if (!client) {
+        setLoadFailed(true);
         setLoading(false);
         return;
       }
@@ -35,7 +37,7 @@ export function MaterialCatalog() {
         client.from("materials").select("*").eq("status", "published").order("sort_order").order("title"),
         client.from("material_resources").select("*").order("sort_order").order("created_at"),
       ]).then(([materialRows, resourceRows]) => {
-        if (materialRows.error || resourceRows.error) setError("Não foi possível carregar os materiais agora.");
+        if (materialRows.error || resourceRows.error) setLoadFailed(true);
         else {
           setMaterials(materialRows.data ?? []);
           setResources(resourceRows.data ?? []);
@@ -125,6 +127,8 @@ export function MaterialCatalog() {
     if (invokeError || !data?.signedUrl) setError("Não foi possível abrir este arquivo agora.");
     else window.open(data.signedUrl, "_blank", "noopener,noreferrer");
   }
+
+  if (loadFailed) return <p className="form-message" role="alert">Não foi possível carregar os materiais agora.</p>;
 
   return <>
     {subjects.length > 0 && <nav className="subject-tabs" aria-label="Matérias disponíveis"><button className={subject === all ? "active" : ""} onClick={() => setSubject(all)}>Todas</button>{subjects.map((item) => <button className={subject === item ? "active" : ""} key={item} onClick={() => setSubject(item)}>{item}</button>)}</nav>}

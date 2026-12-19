@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import { AuthTimeoutError, getAuthErrorMessage, withAuthTimeout } from "../lib/auth-helpers";
+import { AuthTimeoutError, getAuthErrorMessage, getAuthRedirect, withAuthTimeout } from "../lib/auth-helpers";
 import { getOlympiadLevel, LEVEL_MAPPING_YEAR } from "../lib/olympiad-levels";
 import { recommend, recommendForVisitor } from "../lib/recommendations";
 import type { Material } from "../lib/database.types";
@@ -36,4 +36,13 @@ test("timeout de autenticação rejeita chamadas penduradas", async () => {
 test("erros de autenticação são apresentados em português", () => {
   assert.equal(getAuthErrorMessage(new Error("Invalid login credentials")), "Email ou senha incorretos.");
   assert.match(getAuthErrorMessage(new Error("Failed to fetch")), /conectar ao serviço/i);
+});
+
+test("login e callback mantêm o destino dentro do site", () => {
+  for (const path of [null, "https://example.org", "//example.org", "/\\example.org", "/\t/example.org"]) {
+    assert.equal(getAuthRedirect(path), "/area-do-aluno");
+  }
+  for (const path of ["/recuperar-senha", "/materiais?materia=Matemática#lista"]) {
+    assert.equal(getAuthRedirect(path), path);
+  }
 });

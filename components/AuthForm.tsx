@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useState } from "react";
-import { getAuthErrorMessage, withAuthTimeout } from "@/lib/auth-helpers";
+import { getAuthErrorMessage, getAuthRedirect, withAuthTimeout } from "@/lib/auth-helpers";
 import { getSiteUrl, getSupabaseBrowserClient } from "@/lib/supabase";
 import { BrandLogo } from "./BrandLogo";
 
@@ -16,8 +16,7 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
   const [password, setPassword] = useState("");
   const [message, setMessage] = useState<FormMessage>(null);
   const [busy, setBusy] = useState(false);
-  const requestedRedirect = params.get("redirect");
-  const redirect = requestedRedirect?.startsWith("/") ? requestedRedirect : "/area-do-aluno";
+  const redirect = getAuthRedirect(params.get("redirect"));
 
   function reportError(error: unknown) {
     setMessage({ kind: "error", text: getAuthErrorMessage(error) });

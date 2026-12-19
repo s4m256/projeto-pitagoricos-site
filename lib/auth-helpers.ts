@@ -49,3 +49,10 @@ export function getAuthErrorMessage(error: unknown) {
 
   return message || "Não foi possível concluir a autenticação. Tente novamente.";
 }
+
+export function getAuthRedirect(path: string | null) {
+  if (!path?.startsWith("/") || path.startsWith("//") || /[\\\t\r\n]/.test(path)) {
+    return "/area-do-aluno";
+  }
+  return path;
+}
