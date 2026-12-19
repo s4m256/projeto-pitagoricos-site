@@ -1,0 +1,86 @@
+name: Prepare security maintenance patch
+on:
+  push:
+    branches:
+      - maintenance/security-2026-12-19
+    paths:
+      - .github/workflows/prepare-security-2026-12.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: security-maintenance-2026-12
+  cancel-in-progress: false
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b7e98d29f70a2941c6e4d83b0b9
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22'
+      - name: Update only targeted dependencies
+        run: |
+          node --input-type=module <<'JS'
+          import fs from 'node:fs';
+          const p = JSON.parse(fs.readFileSync('package.json', 'utf8'));
+          for (const [name, version] of Object.entries({
+            next: '16.5.2', react: '19.2.9', 'react-dom': '19.2.9',
+            'react-server-dom-webpack': '19.2.9', 'eslint-config-next': '16.5.2'
+          })) {
+            const group = p.dependencies?.[name] ? p.dependencies : p.devDependencies;
+            if (!group?.[name]) throw new Error('Missing existing dependency: ' + name);
+            group[name] = version;
+          }
+          fs.writeFileSync('package.json', JSON.stringify(p, null, 2) + '\n');
+          JS
+          npm install --package-lock-only --ignore-scripts --no-audit
+          npm ci
+          npm ls next react react-dom react-server-dom-webpack
+      - name: Audit dependencies
+        run: npm audit --audit-level=high
+      - name: Validate application
+        run: |
+          npm run lint
+          npm test
+          npm run build
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: tested-dependency-patch
+          path: |
+            package.json
+            package-lock.json
+          if-no-files-found: error
+          retention-days: 7
+  commit-tested-patch:
+    needs: validate
+    if: github.ref == 'refs/heads/maintenance/security-2026-12-19'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b7e98d29f70a2941c6e4d83b0b9
+        with:
+          ref: maintenance/security-2026-12-19
+          persist-credentials: true
+      - name: Ensure branch has not changed
+        run: test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: tested-dependency-patch
+          path: ${{ runner.temp }}/tested-patch
+      - name: Commit only tested manifests
+        run: |
+          set -eu
+          cp "$RUNNER_TEMP/tested-patch/package.json" package.json
+          cp "$RUNNER_TEMP/tested-patch/package-lock.json" package-lock.json
+          git add -- package.json package-lock.json
+          git diff --cached --stat
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git diff --cached --quiet || git commit -m "fix: update and validate Next.js and React security dependencies"
+          git push origin HEAD:refs/heads/maintenance/security-2026-12-19
