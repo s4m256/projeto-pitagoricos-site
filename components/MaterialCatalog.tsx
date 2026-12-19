@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import type { Material, MaterialResource } from "@/lib/database.types";
 import { getSupabaseBrowserClient } from "@/lib/supabase";
 import { useAuth } from "./AuthProvider";
@@ -11,6 +11,7 @@ const labels: Record<string, string> = { aprender: "Aprender", praticar: "Pratic
 
 export function MaterialCatalog() {
   const params = useSearchParams();
+  const router = useRouter();
   const { user } = useAuth();
   const client = getSupabaseBrowserClient();
   const [materials, setMaterials] = useState<Material[]>([]);
@@ -89,7 +90,7 @@ export function MaterialCatalog() {
   )), [materials, objective, olympiad, level, resourcesByMaterial, subject, type]);
 
   async function toggleFavorite(id: string) {
-    if (!client || !user) return window.location.assign("/entrar?redirect=/materiais");
+    if (!client || !user) return router.push("/entrar?redirect=/materiais");
     if (favorites.includes(id)) {
       await client.from("favorites").delete().eq("material_id", id);
       setFavorites((current) => current.filter((item) => item !== id));
@@ -100,7 +101,7 @@ export function MaterialCatalog() {
   }
 
   async function toggleComplete(id: string) {
-    if (!client || !user) return window.location.assign("/entrar?redirect=/materiais");
+    if (!client || !user) return router.push("/entrar?redirect=/materiais");
     if (completed.includes(id)) {
       await client.from("material_progress").delete().eq("material_id", id);
       setCompleted((current) => current.filter((item) => item !== id));
